@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เครื่องคำนวณราคาขายทองคำ</title>
+    <style>
+        /* CSS สำหรับจัดรูปแบบ */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .calculator-container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 400px;
+        }
+        h2 {
+            color: #384259;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        #currentDate {
+            text-align: center;
+            color: #ff8c00; /* สีส้ม */
+            font-weight: bold;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+            border-bottom: 2px solid #ccc;
+            padding-bottom: 10px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+        input[type="number"] {
+            width: calc(100% - 20px);
+            padding: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        .result-box {
+            background-color: #384259;
+            color: white;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+            margin-top: 25px;
+        }
+        .result-box h3 {
+            margin: 0 0 10px 0;
+            font-size: 18px;
+        }
+        .result-box p {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 0;
+            color: #ffcc00; /* สีทอง */
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator-container">
+    <h2>💰 เครื่องคำนวณราคาขายทองคำ 💰</h2>
+    
+    <div id="currentDate"></div>
+
+    <form id="goldForm">
+        <label for="buyPrice">1. ราคาทองคำแท่งรับซื้อ (บาท/บาททอง)</label>
+        <input type="number" id="buyPrice" value="67200" step="100" min="0" required>
+        
+        <label for="purity">2. % ทองคำที่จะขาย (เช่น 96.5, 90, 75)</label>
+        <input type="number" id="purity" value="96.5" step="0.1" min="1" max="100" required>
+        
+        <label for="weight">3. น้ำหนัก ทองคำที่จะขาย (หน่วย: สลึง)</label>
+        <input type="number" id="weight" value="1" step="0.01" min="0.01" required>
+
+    </form>
+
+    <div class="result-box">
+        <h3>ราคาขายคืนโดยประมาณ (ก่อนหักค่ากำเหน็จ/ค่าหลอม)</h3>
+        <p id="resultAmount">0.00 บาท</p>
+        <p style="font-size: 14px; margin-top: 5px; color: #f4f4f9;">(ราคารับซื้อนี้ยังไม่ได้หักค่ากำเหน็จ หรือ ค่าหลอม ซึ่งร้านจะหักประมาณ 3% - 5%)</p>
+    </div>
+</div>
+
+<script>
+    // JavaScript สำหรับการคำนวณและแสดงวันที่
+    document.addEventListener('DOMContentLoaded', () => {
+        const buyPriceInput = document.getElementById('buyPrice');
+        const purityInput = document.getElementById('purity');
+        const weightInput = document.getElementById('weight');
+        const resultAmount = document.getElementById('resultAmount');
+        const currentDateDiv = document.getElementById('currentDate'); // ตัวแปรใหม่สำหรับส่วนแสดงวันที่
+        const weightPerBaht = 4; // 1 บาททอง = 4 สลึง
+
+        // ฟังก์ชันสำหรับแสดงวันที่ปัจจุบัน
+        function displayCurrentDate() {
+            const now = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            currentDateDiv.textContent = 'ราคารับซื้อ ณ วันที่: ' + now.toLocaleDateString('th-TH', options);
+        }
+
+        function calculateGoldPrice() {
+            const buyPrice = parseFloat(buyPriceInput.value);
+            const purity = parseFloat(purityInput.value);
+            const weightInSalung = parseFloat(weightInput.value);
+
+            // ตรวจสอบค่าที่จำเป็น
+            if (isNaN(buyPrice) || isNaN(purity) || isNaN(weightInSalung) || buyPrice <= 0 || purity <= 0 || weightInSalung <= 0) {
+                resultAmount.textContent = "กรอกข้อมูลให้ครบถ้วน";
+                return;
+            }
+
+            // แปลงน้ำหนักสลึงเป็นน้ำหนักบาท
+            const weightInBaht = weightInSalung / weightPerBaht;
+
+            // 1. คำนวณราคาตามความบริสุทธิ์: (ราคารับซื้อทองแท่ง * %ทองที่จะขาย) / 96.5%
+            const pricePerBahtAdjusted = (buyPrice * (purity / 100)) / (96.5 / 100);
+
+            // 2. คำนวณราคารวม: ราคาต่อบาทปรับปรุง * น้ำหนักเป็นบาท
+            let totalSellPrice = pricePerBahtAdjusted * weightInBaht;
+            
+            // แสดงผลลัพธ์
+            resultAmount.textContent = totalSellPrice.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",") + " บาท";
+        }
+
+        // 1. แสดงวันที่ปัจจุบัน
+        displayCurrentDate();
+
+        // 2. เพิ่ม Listener ให้คำนวณทุกครั้งที่ค่าใน input เปลี่ยน
+        buyPriceInput.addEventListener('input', calculateGoldPrice);
+        purityInput.addEventListener('input', calculateGoldPrice);
+        weightInput.addEventListener('input', calculateGoldPrice);
+
+        // 3. คำนวณครั้งแรกเมื่อโหลดหน้าเว็บ
+        calculateGoldPrice();
+    });
+</script>
+
+</body>
+</html>
